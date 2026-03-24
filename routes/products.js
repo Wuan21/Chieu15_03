@@ -1,8 +1,9 @@
 var express = require('express');
 var router = express.Router();
 let productModel = require('../schemas/products');//dbContext
-let inventoryModel = require('../schemas/inventories');
+let inventoryModel = require('../schemas/inventories')
 const { default: slugify } = require('slugify');
+let mongoose = require('mongoose')
 
 /* GET users listing. */
 router.get('/', async function (req, res, next) {
@@ -12,14 +13,14 @@ router.get('/', async function (req, res, next) {
   let titleQ = queries.title ? queries.title : '';
   let result = await productModel.find({
     isDeleted: false,
-    title: new RegExp(titleQ,'i'),
-    price:{
-      $gte:minPrice,
-      $lte:maxPrice
+    title: new RegExp(titleQ, 'i'),
+    price: {
+      $gte: minPrice,
+      $lte: maxPrice
     }
   }).populate({
-    path:'category',
-    select:'name'
+    path: 'category',
+    select: 'name'
   })
   // result = result.filter(
   //   function (e) {
@@ -48,6 +49,8 @@ router.get('/:id', async function (req, res, next) {
 });
 
 router.post('/', async function (req, res, next) {
+  let session = await mongoose.startSession();
+  let transaction = session.startTransaction()
   try {
     let newProduct = new productModel({
       title: req.body.title,
@@ -62,20 +65,19 @@ router.post('/', async function (req, res, next) {
       category: req.body.category,
       images: req.body.images
     });
-    await newProduct.save();
-
-    try {
-      await new inventoryModel({
-        product: newProduct._id
-      }).save();
-    } catch (inventoryError) {
-      await productModel.findByIdAndDelete(newProduct._id);
-      return res.status(400).send({ message: inventoryError.message });
-    }
-
-    res.send(newProduct)
+    newProduct = await newProduct.save({ session });
+    let newInventory = new inventoryModel({
+      product: newProduct._id
+    })
+    newInventory = await newInventory.save({ session });
+    newInventory = await newInventory.populate('product')
+    session.commitTransaction();
+    session.endSession()
+    res.send(newInventory)
   } catch (error) {
-    res.status(400).send({ message: error.message });
+    session.abortTransaction();
+    session.endSession()
+    res.send(error.message)
   }
 })
 router.put('/:id', async function (req, res, next) {

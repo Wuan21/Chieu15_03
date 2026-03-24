@@ -1,29 +1,27 @@
-let mongoose = require('mongoose');
-
-let inventorySchema = new mongoose.Schema({
+let mongoose = require('mongoose')
+let inventorySchema = mongoose.Schema({
     product: {
         type: mongoose.Types.ObjectId,
         ref: 'product',
-        required: [true, "product khong duoc rong"],
-        unique: [true, "inventory cua product da ton tai"]
+        required: true,
+        unique: true
     },
     stock: {
         type: Number,
-        default: 0,
-        min: [0, "stock khong duoc nho hon 0"]
+        min: 0,
+        default: 0
     },
     reserved: {
         type: Number,
-        default: 0,
-        min: [0, "reserved khong duoc nho hon 0"]
+        min: 0,
+        default: 0
     },
     soldCount: {
         type: Number,
-        default: 0,
-        min: [0, "soldCount khong duoc nho hon 0"]
+        min: 0,
+        default: 0
     }
 }, {
     timestamps: true
-});
-
-module.exports = new mongoose.model('inventory', inventorySchema);
+})
+module.exports = new mongoose.model('inventory', inventorySchema)
